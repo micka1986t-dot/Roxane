@@ -19,7 +19,9 @@ const ADMINS = (process.env.ADMIN_PSEUDOS || "").split(",").map(s => s.trim().to
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
+  max: 5, // la base est partagée avec un autre site : on n'occupe que quelques connexions
 });
+pool.on("error", e => console.error("Base de données :", e.message)); // une coupure passagère n'arrête pas le site
 const q = (text, params) => pool.query(text, params);
 
 /* ---------- Règles ---------- */
@@ -65,6 +67,9 @@ const app = express();
 app.set("trust proxy", 1);
 // Ancienne adresse (plume-libre.onrender.com) : renvoie vers l'adresse officielle si CANONICAL_URL est réglée.
 const CANONICAL = process.env.CANONICAL_URL ? new URL(process.env.CANONICAL_URL) : null;
+// Le service de l'ancienne adresse ne sert qu'à rediriger : il n'a pas besoin de la base.
+const REDIRECT_ONLY = !!CANONICAL && !!process.env.RENDER_EXTERNAL_HOSTNAME && process.env.RENDER_EXTERNAL_HOSTNAME !== CANONICAL.hostname;
+if (REDIRECT_ONLY) app.get("/healthz", (req, res) => res.send("ok"));
 app.use((req, res, next) => {
   if (CANONICAL && req.hostname && req.hostname !== CANONICAL.hostname && req.path !== "/healthz" && !/^(localhost|127\.|10\.)/.test(req.hostname))
     return res.redirect(301, CANONICAL.origin + req.originalUrl);
@@ -588,7 +593,7 @@ async function init() {
   if (d.rowCount) console.log(`Comptes d'exemple supprimés : ${d.rowCount}`);
 }
 if (require.main === module) {
-  init().then(() => app.listen(PORT, () => console.log("Mille Plumes sur le port " + PORT)))
+  (REDIRECT_ONLY ? Promise.resolve() : init()).then(() => app.listen(PORT, () => console.log("Mille Plumes sur le port " + PORT)))
     .catch(e => { console.error("Démarrage impossible :", e); process.exit(1); });
 }
 module.exports = { app, init, pool };

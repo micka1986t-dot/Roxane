@@ -22,6 +22,11 @@ Plateforme d'écriture et de lecture anonyme, imaginée par Roxane.
 `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_PSEUDOS` (pseudos séparés par des virgules), `NODE_ENV=production`.
 E-mails (confirmation, mot de passe oublié) : `SMTP_USER` + `SMTP_PASS` (Gmail avec mot de passe d'application) ou `BREVO_API_KEY` + `MAIL_FROM`. Sans eux, l'e-mail reste obligatoire mais n'est pas confirmé. `CANONICAL_URL` sur un ancien service redirige vers l'adresse officielle.
 
+## Base de données
+Ne pas utiliser une base Render gratuite : elle expire après 30 jours, puis elle est effacée avec tous les textes.
+`node scripts/creer-base.js` crée la base `mille_plumes` et son utilisateur dans une base Postgres payante (`ADMIN_DATABASE_URL`).
+L'adresse à mettre dans `DATABASE_URL` est écrite dans un fichier local, jamais affichée.
+
 ## En local
 ```
 npm install
